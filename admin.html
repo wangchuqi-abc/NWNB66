@@ -743,12 +743,10 @@
                     <div class="vg-header">
                         <h2>原创月榜视频生成 · Top 30</h2>
                         <div style="display:flex; gap:10px; align-items:center;">
-                            <button class="btn-import" onclick="document.getElementById('history-file-batch').click()">📂 导入上期数据</button>
                             <button class="btn-import" onclick="document.getElementById('json-file-batch').click()">📂 导入 JSON</button>
                             <button class="btn-generate" id="btn-generate" onclick="startVideoGeneration()">🎬 开始生成视频</button>
                         </div>
                     </div>
-                    <input type="file" id="history-file-batch" accept=".txt" style="display:none" onchange="handleHistoryFile(this)">
                     <input type="file" id="json-file-batch" accept=".json" style="display:none" onchange="handleInjectFile(this)">
                     <div id="rank-entries"></div>
                 </div>
@@ -782,12 +780,10 @@
                     <div class="vg-header">
                         <h2>总月榜视频生成 · Top 30</h2>
                         <div style="display:flex; gap:10px; align-items:center;">
-                            <button class="btn-import" onclick="document.getElementById('history-file-single').click()">📂 导入上期数据</button>
                             <button class="btn-import" onclick="document.getElementById('json-file-single').click()">📂 导入 JSON</button>
                             <button class="btn-generate" id="btn-single-generate" onclick="startSingleVideoGeneration()">🏆 开始生成视频</button>
                         </div>
                     </div>
-                    <input type="file" id="history-file-single" accept=".txt" style="display:none" onchange="handleHistoryFile(this)">
                     <input type="file" id="json-file-single" accept=".json" style="display:none" onchange="handleInjectFile(this)">
                     <div class="card">
                         <h2>🏆 总榜排名列表</h2>
@@ -869,7 +865,7 @@
     </div>
 </div>
 
-<div id="version-info">版本 8.1 — 双轨隔离 · 两榜容量统一 Top 30 · 上期数据导入对比 · 自动导出 history_data.txt</div>
+<div id="version-info">版本 8.2 — 双轨隔离 · 两榜容量统一 Top 30</div>
 <div id="asset-status" class="loading">📦 素材加载中...</div>
 
 <script>
@@ -887,10 +883,8 @@
     })();
 
     // ============================================================
-    // 双轨隔离：当前榜单前缀（原创_ / 总榜_）与上期历史数据仓库
+    // 双轨隔离：原创月榜 / 总月榜
     // ============================================================
-    let currentBoardPrefix = '原创_';
-    let historyData = {};
 
     let toastTimer = null;
     function showToast(msg, type) {
@@ -915,12 +909,6 @@
         document.querySelectorAll('.nav-links li').forEach(l => l.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
         el.classList.add('active');
-        // 双轨联动：切换面板即切换当前榜单前缀
-        if (tabId === 'video-gen') {
-            currentBoardPrefix = '原创_';
-        } else if (tabId === 'single-video-gen') {
-            currentBoardPrefix = '总榜_';
-        }
         const map = { 'bv-replace': '月榜 BV 号替换', 'video-gen': '原创月榜视频生成', 'single-video-gen': '总月榜视频生成' };
         document.getElementById('page-title').textContent = map[tabId];
         closeSidebarOnMobile();
@@ -1443,100 +1431,6 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     }
 
     // ============================================================
-    // 上期历史数据：TXT 导入 / 生成前强制比对 / 自动导出
-    // TXT 行格式：fullKey<TAB>上期排名<TAB>最高排名<TAB>在榜周数
-    // fullKey = currentBoardPrefix + 歌名（如：原创_歌名 / 总榜_歌名）
-    // ============================================================
-    async function handleHistoryFile(input) {
-        const file = input.files[0];
-        if (!file) return;
-        try {
-            const text = await file.text();
-            const lines = text.replace(/^\ufeff/, '').split(/\r?\n/);
-            const parsed = {};
-            let count = 0;
-            for (const line of lines) {
-                const trimmed = line.trim();
-                if (!trimmed) continue;
-                const parts = trimmed.split('\t');
-                if (parts.length < 4) continue;
-                const key = parts[0].trim();
-                const lastRank = parseInt(parts[1], 10);
-                const highest = parseInt(parts[2], 10);
-                const weeks = parseInt(parts[3], 10);
-                if (!key || isNaN(lastRank)) continue;
-                parsed[key] = {
-                    lastRank: lastRank,
-                    highestRank: isNaN(highest) ? lastRank : highest,
-                    weeksOnChart: isNaN(weeks) ? 1 : weeks
-                };
-                count++;
-            }
-            historyData = parsed;
-            showToast(`✅ 上期数据导入成功（${count} 条记录，当前前缀：${currentBoardPrefix}）`, 'success');
-        } catch (err) {
-            showToast('上期数据解析失败: ' + err.message, 'error');
-        }
-        input.value = '';
-    }
-
-    // 生成视频开头强制调用：用 currentBoardPrefix + 歌名 组成 fullKey 与 historyData 比对
-    function applyHistoryComparison() {
-        for (let i = 0; i < TOTAL_RANKS; i++) {
-            const d = rankData[i];
-            const name = d.songName || d.chineseName;
-            if (!name) continue; // 无歌名无法构成 fullKey，跳过
-            const fullKey = currentBoardPrefix + name;
-            const history = historyData[fullKey];
-            const currentRank = i + 1;
-            if (history) {
-                // 有历史数据：算 ↑/↓/—，highestRank 取较小值，weeksOnChart 累加 1
-                d.lastWeekRank = history.lastRank;
-                if (currentRank < history.lastRank) {
-                    d.rate = '↑';
-                    d.changeType = 'up';
-                } else if (currentRank > history.lastRank) {
-                    d.rate = '↓';
-                    d.changeType = 'down';
-                } else {
-                    d.rate = '—';
-                    d.changeType = 'flat';
-                }
-                d.highestRank = Math.min(currentRank, history.highestRank || currentRank);
-                d.weeksOnChart = (history.weeksOnChart || 0) + 1;
-            } else {
-                // 无历史数据：rate = NEW，highestRank 为当前排名，weeksOnChart = 1
-                d.rate = 'NEW';
-                d.changeType = 'new';
-                d.highestRank = currentRank;
-                d.weeksOnChart = 1;
-            }
-        }
-    }
-
-    // 视频生成完毕自动调用：用 fullKey 打包最新历史记录，触发下载 history_data.txt
-    function exportHistoryData() {
-        const lines = [];
-        for (let i = 0; i < TOTAL_RANKS; i++) {
-            const d = rankData[i];
-            const name = d.songName || d.chineseName;
-            if (!name) continue;
-            const fullKey = currentBoardPrefix + name;
-            const currentRank = parseInt(d.rank, 10) || (i + 1);
-            const highest = parseInt(d.highestRank, 10) || currentRank;
-            const weeks = parseInt(d.weeksOnChart, 10) || 1;
-            lines.push(fullKey + '\t' + currentRank + '\t' + highest + '\t' + weeks);
-        }
-        const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'history_data.txt';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-
-    // ============================================================
     // 绘制函数（含入场动画 - 新版UI）
     // ============================================================
     function drawUI(ctx, d, W, H, elapsed) {
@@ -1878,9 +1772,6 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     // 原创月榜视频生成（黑边适配 + 预听卡点保留）
     // ============================================================
     async function startVideoGeneration() {
-        // 生成开头：强制遍历 rankData，用 currentBoardPrefix + 歌名 与上期数据比对
-        applyHistoryComparison();
-
         if (!assetsLoaded) {
             showToast('⏳ 素材正在加载中，请稍候...', 'error');
             try {
@@ -1911,10 +1802,8 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
         progressWrap.classList.add('visible');
         try {
             await generateVideo(progressWrap);
-            // 生成完毕：自动导出本期历史记录 history_data.txt
-            exportHistoryData();
             renderRankEntries();
-            showToast('✅ 原创月榜视频生成完成！已自动导出 history_data.txt', 'success');
+            showToast('✅ 原创月榜视频生成完成！', 'success');
         } catch(err) {
             console.error(err);
             showToast('❌ 生成失败：' + err.message, 'error');
@@ -2254,9 +2143,6 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     }
 
     async function startSingleVideoGeneration() {
-        // 生成开头：强制遍历 rankData，用 currentBoardPrefix + 歌名 与上期数据比对
-        applyHistoryComparison();
-
         if (!assetsLoaded) {
             showToast('⏳ 素材正在加载中，请稍候...', 'error');
             try { await loadAssets(); } catch(e) { showToast('❌ 素材加载失败', 'error'); return; }
@@ -2282,10 +2168,8 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
         progressWrap.classList.add('visible');
         try {
             await generateSingleVideo(1, TOTAL_RANKS, progressWrap);
-            // 生成完毕：自动导出本期历史记录 history_data.txt
-            exportHistoryData();
             updateSingleRankPreview();
-            showToast('✅ 总月榜视频生成完成！已自动导出 history_data.txt', 'success');
+            showToast('✅ 总月榜视频生成完成！', 'success');
         } catch(err) {
             console.error(err);
             showToast('❌ 生成失败：' + err.message, 'error');
