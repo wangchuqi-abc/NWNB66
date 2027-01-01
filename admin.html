@@ -1669,7 +1669,28 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.globalAlpha = 1;
     ctx.textBaseline = 'alphabetic';
 }
-
+function drawPreview(rankIndex) {
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d');
+    const d = rankData[rankIndex];
+    const W = 1920, H = 1080;
+    currentPreviewRank = rankIndex;
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, 0, W, H);
+    drawUI(ctx, d, W, H, 0.6, 3.0);
+    if (d.videoFile) {
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(100, 100, W-200, H-400);
+        ctx.fillStyle = '#666';
+        ctx.font = '30px Microsoft YaHei';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎬 视频已选择', W/2, H/2-50);
+        ctx.font = '20px Microsoft YaHei';
+        ctx.fillStyle = '#888';
+        ctx.fillText('点击"开始生成"查看最终效果', W/2, H/2+30);
+    }
+    document.getElementById('canvas-placeholder').style.display = 'none';
+}
     function drawSinglePreview(rankIndex) {
         const canvas = document.getElementById('single-preview-canvas');
         if (!canvas) return;
