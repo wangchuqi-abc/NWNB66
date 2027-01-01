@@ -1612,11 +1612,13 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
 
     // 4. 右下角：底图 + 三个数字精确居中进浅绿空位
     const bottomW = 480;
-    const bottomH = bottomW * (assets.rankBottom.naturalHeight / assets.rankBottom.naturalWidth);
     const bottomX = W - bottomW - 40;
-    const bottomY = H - bottomH - 30;
+    let bottomH = 0;
+    let bottomY = H - 30;
 
-    if (assets.rankBottom) {
+    if (assets.rankBottom && assets.rankBottom.naturalWidth > 0) {
+        bottomH = bottomW * (assets.rankBottom.naturalHeight / assets.rankBottom.naturalWidth);
+        bottomY = H - bottomH - 30;
         ctx.save();
         safeDrawImage(ctx, assets.rankBottom, bottomX, bottomY, bottomW, bottomH);
         ctx.restore();
@@ -1669,9 +1671,6 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.globalAlpha = 1;
     ctx.textBaseline = 'alphabetic';
 }
-
-    ctx.globalAlpha = 1;
-    ctx.textBaseline = 'alphabetic';
 function drawPreview(rankIndex) {
     const canvas = document.getElementById('preview-canvas');
     const ctx = canvas.getContext('2d');
