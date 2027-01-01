@@ -1611,8 +1611,8 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.fillText(scoreStr, W - 40, 110);
     ctx.restore();
 
-    // 4. 右下角：底图 + 三个数字精确居中进浅绿空位
-    const bottomW = 640;
+        // 4. 右下角：底图 + 三个数字精确居中进浅绿空位
+    const bottomW = 580;
     const bottomX = W - bottomW - 40;
     let bottomH = 0;
     let bottomY = H - 30;
@@ -1625,15 +1625,15 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
         ctx.restore();
     }
 
-    const slotCenters = [0.20, 0.50, 0.80];
-    const slotCenterY = 0.44;
+    const slotCenters = [0.17, 0.48, 0.79];
+    const slotCenterY = 0.40;
     const capsuleItems = [
         d.lastWeekRank || '-',
         d.weeksOnChart || '-',
         d.highestRank || '-'
     ];
     const numAlpha = Math.min(elapsed / NUM_FADE, 1);
-    const numFontSize = Math.round((bottomH || 180) * 0.24);
+    const numFontSize = Math.round((bottomH || 160) * 0.32);
 
     if (bottomH > 0) {
         capsuleItems.forEach((val, i) => {
@@ -1652,7 +1652,6 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
             ctx.restore();
         });
     }
-
     ctx.restore(); // 右侧整体结束
 
     // ==========================================
