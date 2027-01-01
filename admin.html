@@ -1586,7 +1586,7 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.restore(); // 左侧整体结束
 
     // ==========================================
-    // 右侧整体：右上 Rate/总分 + 右下 底图.png + 纯数字
+    // 右侧整体：右上 Rate/总分 + 右下 底图与三个数字对齐
     // ==========================================
     ctx.save();
     ctx.translate(rightOffsetX, 0);
@@ -1607,51 +1607,52 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.fillText(scoreText, W - 40, 110);
     ctx.restore();
 
-    // 4. 右下角：只保留数字（无紫框、无中文标签）+ 底图.png
-    const numY = H - 150;
-    const numWidth = 140;
-    const gap = 20;
-    const totalNumWidth = (numWidth * 3) + (gap * 2);
-    const startX = W - totalNumWidth - 40;
+    // 4. 右下角：底图 + 三个数字精确居中进浅绿空位
+    const bottomW = 720;
+    const bottomH = bottomW * (assets.rankBottom.naturalHeight / assets.rankBottom.naturalWidth);
+    const bottomX = W - bottomW - 40;
+    const bottomY = H - bottomH - 20;
 
-    // 4.1 底图.png 放在数字左侧
+    // 先画底图
     if (assets.rankBottom) {
-        const bottomH = 260;
-        const bottomW = bottomH * (assets.rankBottom.naturalWidth / assets.rankBottom.naturalHeight);
-        const bottomX = startX - bottomW - 30;
-        const bottomY = numY - 30;
         ctx.save();
         safeDrawImage(ctx, assets.rankBottom, bottomX, bottomY, bottomW, bottomH);
         ctx.restore();
     }
 
-    // 4.2 只画三个数字（上月排名、在榜月数、最高排名）
+    // 3 个浅绿空位在底图中的相对比例（按你截图中的底图比例测得）
+    // 第1个空位中心 x ≈ 0.205，第2个 ≈ 0.475，第3个 ≈ 0.745
+    // 空位中心 y ≈ 0.55；数字字号按底图高度比例
+    const slotCenters = [0.205, 0.475, 0.745];
+    const slotCenterY = 0.55;
     const capsuleItems = [
-        { value: d.lastWeekRank || '-' },
-        { value: d.weeksOnChart || '-' },
-        { value: d.highestRank || '-' }
+        d.lastWeekRank || '-',
+        d.weeksOnChart || '-',
+        d.highestRank || '-'
     ];
     const numAlpha = Math.min(elapsed / NUM_FADE, 1);
+    const numFontSize = Math.round(bottomH * 0.20);
 
-    capsuleItems.forEach((item, i) => {
-        const x = startX + i * (numWidth + gap) + numWidth / 2;
+    capsuleItems.forEach((val, i) => {
+        const cx = bottomX + bottomW * slotCenters[i];
+        const cy = bottomY + bottomH * slotCenterY;
 
         ctx.save();
         ctx.globalAlpha = uiAlpha * numAlpha;
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 42px BiaoXiaoZhi, Microsoft YaHei, sans-serif';
+        ctx.font = `bold ${numFontSize}px BiaoXiaoZhi, Microsoft YaHei, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0,0,0,0.8)';
-        ctx.shadowBlur = 8;
-        ctx.fillText(item.value, x, numY + 35);
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(String(val), cx, cy);
         ctx.restore();
     });
 
     ctx.restore(); // 右侧整体结束
 
     // ==========================================
-    // 5. 顶部居中叠加文字（固定不滑动）
+    // 5. 顶部居中叠加文字
     // ==========================================
     if (d.overlayText) {
         ctx.save();
@@ -1668,6 +1669,7 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
 
     ctx.globalAlpha = 1;
     ctx.textBaseline = 'alphabetic';
+}
 }
 function drawPreview(rankIndex) {
     const canvas = document.getElementById('preview-canvas');
