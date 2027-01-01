@@ -1435,6 +1435,7 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     // 绘制函数（含入场动画 - 新版UI）
     // ============================================================
     function drawUI(ctx, d, W, H, elapsed, duration) {
+    if (!ctx || !d) return;
     const UI_FADE = 0.3;
     const RANK_FADE = 0.3;
     const NUM_FADE = 0.15;
@@ -1611,7 +1612,7 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
     ctx.restore();
 
     // 4. 右下角：底图 + 三个数字精确居中进浅绿空位
-    const bottomW = 480;
+    const bottomW = 640;
     const bottomX = W - bottomW - 40;
     let bottomH = 0;
     let bottomY = H - 30;
@@ -1624,31 +1625,33 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
         ctx.restore();
     }
 
-    const slotCenters = [0.22, 0.50, 0.78];
-    const slotCenterY = 0.42;
+    const slotCenters = [0.20, 0.50, 0.80];
+    const slotCenterY = 0.44;
     const capsuleItems = [
         d.lastWeekRank || '-',
         d.weeksOnChart || '-',
         d.highestRank || '-'
     ];
     const numAlpha = Math.min(elapsed / NUM_FADE, 1);
-    const numFontSize = Math.round(bottomH * 0.18);
+    const numFontSize = Math.round((bottomH || 180) * 0.24);
 
-    capsuleItems.forEach((val, i) => {
-        const cx = bottomX + bottomW * slotCenters[i];
-        const cy = bottomY + bottomH * slotCenterY;
+    if (bottomH > 0) {
+        capsuleItems.forEach((val, i) => {
+            const cx = bottomX + bottomW * slotCenters[i];
+            const cy = bottomY + bottomH * slotCenterY;
 
-        ctx.save();
-        ctx.globalAlpha = uiAlpha * numAlpha;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${numFontSize}px BiaoXiaoZhi, Microsoft YaHei, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0,0,0,0.35)';
-        ctx.shadowBlur = 6;
-        ctx.fillText(String(val), cx, cy);
-        ctx.restore();
-    });
+            ctx.save();
+            ctx.globalAlpha = uiAlpha * numAlpha;
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = `bold ${numFontSize}px BiaoXiaoZhi, Microsoft YaHei, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(255,255,255,0.6)';
+            ctx.shadowBlur = 2;
+            ctx.fillText(String(val), cx, cy);
+            ctx.restore();
+        });
+    }
 
     ctx.restore(); // 右侧整体结束
 
