@@ -1619,7 +1619,7 @@ h1{font-size:2.5rem;margin-bottom:32px;text-align:center;background:linear-gradi
 
     if (assets.rankBottom && assets.rankBottom.naturalWidth > 0) {
         bottomH = bottomW * (assets.rankBottom.naturalHeight / assets.rankBottom.naturalWidth);
-        bottomY = H - bottomH - 30;
+        bottomY = H - bottomH - 80;
         ctx.save();
         safeDrawImage(ctx, assets.rankBottom, bottomX, bottomY, bottomW, bottomH);
         ctx.restore();
